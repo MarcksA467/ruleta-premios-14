@@ -4,314 +4,209 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administrador - Ruleta de premios</title>
-
+<title>Administrador - Ruleta</title>
 <style>
-:root {
- --bg:#101827;
- --gold:#f7c948;
- --text:#f8fafc;
- --muted:#aab7cc;
-}
-
-* { box-sizing:border-box; }
-
-body {
- margin:0;
- padding:20px;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
  background:radial-gradient(circle at top,#253956,#101827 65%);
- color:var(--text);
- font:16px system-ui,Arial,sans-serif;
- min-height:100vh;
+ color:#f8fafc;font:16px system-ui,Arial,sans-serif;
 }
-
-main {
- max-width:750px;
- margin:auto;
+main{max-width:750px;margin:auto}
+h1{text-align:center}
+.subtitle{text-align:center;color:#aab7cc}
+.panel{
+ background:#172438;border:1px solid #34445c;
+ border-radius:16px;padding:20px;margin:18px 0;
 }
-
-h1 {
- text-align:center;
- margin:10px 0;
+h2{font-size:20px;margin-top:0}
+label{display:block;margin-bottom:7px;color:#aab7cc}
+input,select{
+ width:100%;padding:12px;border-radius:9px;
+ border:1px solid #52627a;background:#101827;
+ color:white;font-size:16px;
 }
-
-.subtitle {
- text-align:center;
- color:var(--muted);
- margin-bottom:25px;
-}
-
-.panel {
- background:#172438;
- border:1px solid #34445c;
- border-radius:16px;
- padding:20px;
- margin-bottom:18px;
-}
-
-h2 {
- margin-top:0;
- font-size:20px;
-}
-
-input {
- width:100%;
- padding:12px;
- border:1px solid #52627a;
- border-radius:9px;
- background:#101827;
- color:white;
- font-size:16px;
-}
-
-.grid {
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
  gap:12px;
 }
-
-.field label {
- display:block;
- margin-bottom:6px;
- color:var(--muted);
- font-size:14px;
+button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:10px;background:#f7c948;
+ color:#182033;font-weight:800;font-size:16px;cursor:pointer;
 }
-
-button {
- border:0;
- border-radius:10px;
- padding:13px 18px;
- font-size:15px;
- font-weight:800;
- cursor:pointer;
- background:var(--gold);
- color:#182033;
- width:100%;
- margin-top:12px;
+button:disabled{opacity:.5}
+.secondary{background:#34445c;color:white}
+.status{text-align:center;color:#aab7cc;margin-top:14px}
+.notice{
+ background:#3b3020;border:1px solid #92723c;
+ padding:12px;border-radius:9px;color:#ffe4a3;
+ font-size:14px;margin:12px 0;
 }
-
-button:disabled {
- opacity:.55;
- cursor:wait;
-}
-
-.secondary {
- background:#34445c;
- color:white;
-}
-
-.status {
- text-align:center;
- margin-top:15px;
- color:var(--muted);
- min-height:24px;
-}
-
-.links {
- text-align:center;
- margin-top:20px;
-}
-
-a {
- color:var(--gold);
-}
-
-@media(max-width:480px) {
- .grid {
-  grid-template-columns:1fr;
- }
-}
+a{color:#f7c948}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
 <main>
-
 <h1>Panel de administrador</h1>
 <p class="subtitle">Configuración de la ruleta · 16 espacios</p>
 
 <section class="panel">
- <h2>Acceso de administrador</h2>
-
- <label for="password">Contraseña de administrador</label>
- <input
-  id="password"
-  type="password"
-  placeholder="Ingresa tu contraseña"
-  autocomplete="current-password"
- >
-
- <button id="load">CARGAR CONFIGURACIÓN</button>
+<h2>Acceso</h2>
+<label for="password">Contraseña de administrador</label>
+<input id="password" type="password" placeholder="Ingresa tu contraseña">
+<button id="load">CARGAR CONFIGURACIÓN</button>
 </section>
 
 <section class="panel">
- <h2>Editar los 16 números</h2>
-
- <div class="grid" id="fields"></div>
-
- <button id="save">GUARDAR CAMBIOS</button>
- <button class="secondary" id="reload">RECARGAR CONFIGURACIÓN</button>
-
- <div class="status" id="status" aria-live="polite">
- Ingresa tu contraseña para comenzar.
- </div>
+<h2>Editar los 16 premios</h2>
+<div class="grid" id="fields"></div>
 </section>
 
-<div class="links">
- <a href="/" target="_blank">Abrir ruleta pública</a>
+<section class="panel">
+<h2>Configuración del resultado</h2>
+<label for="announcedIndex">Resultado del próximo giro</label>
+<select id="announcedIndex">
+ <option value="">Resultado aleatorio</option>
+ <option value="0">Número 1</option>
+ <option value="1">Número 2</option>
+ <option value="2">Número 3</option>
+ <option value="3">Número 4</option>
+ <option value="4">Número 5</option>
+ <option value="5">Número 6</option>
+ <option value="6">Número 7</option>
+ <option value="7">Número 8</option>
+ <option value="8">Número 9</option>
+ <option value="9">Número 10</option>
+ <option value="10">Número 11</option>
+ <option value="11">Número 12</option>
+ <option value="12">Número 13</option>
+ <option value="13">Número 14</option>
+ <option value="14">Número 15</option>
+ <option value="15">Número 16</option>
+</select>
+
+<div class="notice">
+El resultado programado debe anunciarse a los participantes.
+Si eliges un número específico, el giro no será aleatorio.
 </div>
 
+<button id="save">GUARDAR CONFIGURACIÓN</button>
+<button class="secondary" id="reload">RECARGAR CONFIGURACIÓN</button>
+<div class="status" id="status">Ingresa tu contraseña para comenzar.</div>
+</section>
+
+<p style="text-align:center">
+<a href="/" target="_blank">Abrir ruleta pública</a>
+</p>
 </main>
 
 <script>
-const N = 16;
+const N=16;
+const fields=document.getElementById('fields');
+const status=document.getElementById('status');
+const password=document.getElementById('password');
+const selector=document.getElementById('announcedIndex');
 
-const fields = document.getElementById('fields');
-const status = document.getElementById('status');
-const password = document.getElementById('password');
-const loadButton = document.getElementById('load');
-const saveButton = document.getElementById('save');
-const reloadButton = document.getElementById('reload');
+let labels=Array.from({length:N},(_,i)=>String(i+1));
 
-let labels = Array.from(
- {length:N},
- (_,i)=>String(i+1)
-);
+function createFields(){
+ fields.innerHTML='';
+ for(let i=0;i<N;i++){
+  const div=document.createElement('div');
+  const label=document.createElement('label');
+  label.textContent='Premio '+(i+1);
+  label.htmlFor='label'+i;
 
-// Crear los 16 campos
-function createFields() {
- fields.innerHTML = '';
+  const input=document.createElement('input');
+  input.id='label'+i;
+  input.maxLength=40;
+  input.value=labels[i];
 
- for(let i=0;i<N;i++) {
-  const div = document.createElement('div');
-  div.className = 'field';
-
-  const label = document.createElement('label');
-  label.textContent = 'Número ' + (i+1);
-  label.htmlFor = 'label' + i;
-
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.id = 'label' + i;
-  input.maxLength = 40;
-  input.value = labels[i];
-
-  div.appendChild(label);
-  div.appendChild(input);
+  div.append(label,input);
   fields.appendChild(div);
  }
 }
 
-// Obtener etiquetas de los campos
-function getLabels() {
- return Array.from(
-  {length:N},
-  (_,i)=> {
-   const value = document.getElementById('label'+i).value.trim();
-   return value || String(i+1);
-  }
- );
+function getLabels(){
+ return Array.from({length:N},(_,i)=>{
+  const value=document.getElementById('label'+i).value.trim();
+  return value||String(i+1);
+ });
 }
 
-// Cargar configuración guardada
-async function loadConfig() {
- const pass = password.value;
-
- if(!pass) {
-  status.textContent = 'Ingresa la contraseña.';
+async function loadConfig(){
+ if(!password.value){
+  status.textContent='Ingresa tu contraseña.';
   return;
  }
 
- loadButton.disabled = true;
- reloadButton.disabled = true;
- status.textContent = 'Cargando configuración...';
+ status.textContent='Cargando...';
 
- try {
-  const response = await fetch(
-   '/.netlify/functions/state',
-   {cache:'no-store'}
-  );
+ try{
+  const response=await fetch('/.netlify/functions/state',{cache:'no-store'});
+  if(!response.ok) throw new Error('No se pudo cargar.');
 
-  if(!response.ok) {
-   throw new Error('No se pudo cargar la configuración.');
+  const data=await response.json();
+
+  if(!Array.isArray(data.labels)||data.labels.length!==N){
+   throw new Error('El servidor todavía no está configurado para 16 números.');
   }
 
-  const data = await response.json();
-
-  if(!Array.isArray(data.labels) || data.labels.length !== N) {
-   throw new Error('La configuración todavía no está preparada para 16 números.');
-  }
-
-  labels = data.labels.map((x,i)=>String(x || i+1));
+  labels=data.labels.map((x,i)=>String(x||i+1));
+  selector.value=data.announcedIndex==null?'':String(data.announcedIndex);
 
   createFields();
-
-  status.textContent = 'Configuración de 16 números cargada.';
-
- } catch(error) {
-  status.textContent = error.message;
- } finally {
-  loadButton.disabled = false;
-  reloadButton.disabled = false;
+  status.textContent='Configuración cargada correctamente.';
+ }catch(error){
+  status.textContent=error.message;
  }
 }
 
-// Guardar configuración
-async function saveConfig() {
- const pass = password.value;
-
- if(!pass) {
-  status.textContent = 'Ingresa la contraseña.';
+async function saveConfig(){
+ const pass=password.value;
+ if(!pass){
+  status.textContent='Ingresa la contraseña.';
   return;
  }
 
- const newLabels = getLabels();
+ const button=document.getElementById('save');
+ button.disabled=true;
+ status.textContent='Guardando...';
 
- saveButton.disabled = true;
- status.textContent = 'Guardando cambios...';
+ const announcedIndex=selector.value===''?null:Number(selector.value);
 
- try {
-  const response = await fetch(
-   '/.netlify/functions/state',
-   {
-    method:'POST',
-    headers:{
-     'Content-Type':'application/json',
-     'x-admin-password':pass
-    },
-    body:JSON.stringify({
-     labels:newLabels
-    })
-   }
-  );
+ try{
+  const response=await fetch('/.netlify/functions/state',{
+   method:'POST',
+   headers:{
+    'Content-Type':'application/json',
+    'x-admin-password':pass
+   },
+   body:JSON.stringify({
+    labels:getLabels(),
+    announcedIndex:announcedIndex
+   })
+  });
 
-  const data = await response.json().catch(()=>({}));
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||'Error al guardar.');
 
-  if(!response.ok) {
-   throw new Error(
-    data.error || 'No se pudieron guardar los cambios.'
-   );
-  }
-
-  labels = newLabels;
-
-  status.textContent = '¡Los 16 números se guardaron correctamente!';
-
- } catch(error) {
-  status.textContent = error.message;
- } finally {
-  saveButton.disabled = false;
+  status.textContent='Configuración guardada correctamente.';
+ }catch(error){
+  status.textContent=error.message;
+ }finally{
+  button.disabled=false;
  }
 }
 
-loadButton.addEventListener('click',loadConfig);
-reloadButton.addEventListener('click',loadConfig);
-saveButton.addEventListener('click',saveConfig);
+document.getElementById('load').addEventListener('click',loadConfig);
+document.getElementById('reload').addEventListener('click',loadConfig);
+document.getElementById('save').addEventListener('click',saveConfig);
 
 createFields();
 </script>
-
 </body>
 </html>
-```lse;$('status').textContent='';};
-</script></body></html>
+```
