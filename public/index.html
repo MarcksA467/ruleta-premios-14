@@ -8,7 +8,6 @@
 
 <style>
 :root {
- --bg:#101827;
  --gold:#f7c948;
  --text:#f8fafc;
  --muted:#aab7cc;
@@ -102,28 +101,22 @@ button:disabled {
 <main>
 
 <h1>Ruleta de premios</h1>
-
-<p class="sub">
-16 espacios · Cada giro se realiza de forma independiente.
-</p>
+<p class="sub">16 espacios · Cada giro se realiza de forma independiente.</p>
 
 <div class="wheel-wrap">
  <div class="pointer"></div>
- <canvas id="wheel"
- width="900"
- height="900"
- aria-label="Ruleta con dieciséis espacios">
- </canvas>
+ <canvas id="wheel" width="900" height="900"
+ aria-label="Ruleta con dieciséis espacios"></canvas>
 </div>
 
 <button id="spin">GIRAR</button>
 
 <div class="result" id="result" aria-live="polite">
-¡Mucha suerte!
+ ¡Mucha suerte!
 </div>
 
 <div class="status" id="status">
-Cargando configuración...
+ Cargando configuración...
 </div>
 
 </main>
@@ -136,23 +129,13 @@ const N = 16;
 const TAU = Math.PI * 2;
 const step = TAU / N;
 
-let labels = Array.from(
- {length:N},
- (_,i)=>String(i+1)
-);
-
+let labels = Array.from({length:N}, (_,i)=>String(i+1));
 let rotation = 0;
 let busy = false;
 
 const colors = [
- '#e85d75',
- '#f4a261',
- '#e9c46a',
- '#2a9d8f',
- '#457b9d',
- '#7b6dca',
- '#c06c84',
- '#3a86a8'
+ '#e85d75','#f4a261','#e9c46a','#2a9d8f',
+ '#457b9d','#7b6dca','#c06c84','#3a86a8'
 ];
 
 // Dibujar ruleta
@@ -172,7 +155,6 @@ function draw() {
 
   ctx.fillStyle = colors[i%colors.length];
   ctx.fill();
-
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 5;
   ctx.stroke();
@@ -187,18 +169,15 @@ function draw() {
   ctx.font = 'bold 30px system-ui';
   ctx.shadowColor = '#0008';
   ctx.shadowBlur = 3;
-
   ctx.fillText(labels[i].slice(0,18),r-34,0);
 
   ctx.restore();
  }
 
- // Centro
  ctx.beginPath();
  ctx.arc(c,c,54,0,TAU);
  ctx.fillStyle = '#fff';
  ctx.fill();
-
  ctx.strokeStyle = '#1b2940';
  ctx.lineWidth = 8;
  ctx.stroke();
@@ -210,19 +189,22 @@ function draw() {
  ctx.fillText('GIRA',c,c);
 }
 
+// El índice señalado por la punta superior
+function getSelectedIndex(angle) {
+ const normalized = ((-angle % TAU) + TAU) % TAU;
+ return Math.floor(normalized / step) % N;
+}
+
 // Cargar configuración
 async function loadConfig() {
  const status = document.getElementById('status');
 
  try {
-  const res = await fetch(
-   '/.netlify/functions/state',
-   {cache:'no-store'}
-  );
+  const res = await fetch('/.netlify/functions/state', {
+   cache:'no-store'
+  });
 
-  if(!res.ok) {
-   throw new Error('Error de configuración');
-  }
+  if(!res.ok) throw new Error();
 
   const data = await res.json();
 
@@ -231,20 +213,12 @@ async function loadConfig() {
   }
 
   if(!busy) draw();
-
   status.textContent = '16 números cargados correctamente.';
 
  } catch(error) {
   status.textContent = 'Se muestran los 16 números predeterminados.';
-
   if(!busy) draw();
  }
-}
-
-// Calcular el espacio que señala la flecha superior
-function getSelectedIndex() {
- const angle = ((-rotation % TAU) + TAU) % TAU;
- return Math.floor(angle / step) % N;
 }
 
 // Girar ruleta
@@ -259,68 +233,62 @@ function spin() {
  button.disabled = true;
  result.textContent = 'Girando...';
 
- // Elegir un espacio aleatorio
- const idx = Math.floor(Math.random()*N);
+ // Elegir un espacio al azar
+ const selectedIndex = Math.floor(Math.random()*N);
 
- // Vueltas completas
- const targetTurns = 7 + Math.random()*4;
-
- // Centrar el espacio elegido debajo de la flecha
+ // Posición final: centro del espacio elegido bajo la flecha
  const desired = (
-  (-(idx+0.5)*step)%TAU + TAU
- )%TAU;
+  -(selectedIndex + 0.5)*step % TAU + TAU
+ ) % TAU;
 
- const current = ((rotation%TAU)+TAU)%TAU;
-
- const delta = ((desired-current+TAU)%TAU);
+ const current = ((rotation % TAU) + TAU) % TAU;
+ const delta = (desired - current + TAU) % TAU;
 
  const start = rotation;
+ const targetTurns = 7 + Math.random()*4;
  const finish = start + targetTurns*TAU + delta;
 
- const duration = 4800;
- const t0 = performance.now();
+ const duration = 5000;
+ const startTime = performance.now();
 
  function frame(now) {
-  const t = Math.min(1,(now-t0)/duration);
-  const ease = 1-Math.pow(1-t,5);
+  const progress = Math.min(1,(now-startTime)/duration);
+  const ease = 1-Math.pow(1-progress,5);
 
-  rotation = start+(finish-start)*ease;
-
+  rotation = start + (finish-start)*ease;
   draw();
 
-  if(t<1) {
+  if(progress < 1) {
    requestAnimationFrame(frame);
-  } else {
-   // Fijar el ángulo final exacto
-   rotation = desired;
-   draw();
-
-   // Mostrar el número que realmente señala la flecha
-   const actualIndex = getSelectedIndex();
-
-   result.textContent = 'Resultado: ' + labels[actualIndex];
-
-   busy = false;
-   button.disabled = false;
+   return;
   }
+
+  // Detener exactamente en el ángulo final
+  rotation = desired;
+  draw();
+
+  // Leer el número que está realmente bajo la flecha
+  const finalIndex = getSelectedIndex(rotation);
+
+  result.textContent = 'Resultado: ' + labels[finalIndex];
+
+  busy = false;
+  button.disabled = false;
  }
 
  requestAnimationFrame(frame);
 }
 
-// Eventos
-document.getElementById('spin')
- .addEventListener('click',spin);
+document.getElementById('spin').addEventListener('click',spin);
 
-// Inicialización
 draw();
 loadConfig();
 
 setInterval(()=>{
  if(!busy) loadConfig();
 },10000);
-
 </script>
+
 </body>
 </html>
 ```
