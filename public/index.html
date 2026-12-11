@@ -12,9 +12,7 @@
  --text:#f8fafc;
  --muted:#aab7cc;
 }
-
 * { box-sizing:border-box; }
-
 body {
  margin:0;
  background:radial-gradient(circle at top,#253956,#101827 60%);
@@ -22,37 +20,31 @@ body {
  font:16px system-ui,Arial,sans-serif;
  min-height:100vh;
 }
-
 main {
  max-width:900px;
  margin:auto;
  padding:24px 16px 40px;
  text-align:center;
 }
-
 h1 {
  margin:8px 0;
  font-size:clamp(28px,5vw,42px);
 }
-
 .sub {
  color:var(--muted);
  margin:0 0 18px;
 }
-
 .wheel-wrap {
  position:relative;
  width:min(86vw,520px);
  margin:20px auto;
 }
-
 canvas {
  width:100%;
  height:auto;
  display:block;
  filter:drop-shadow(0 12px 24px #0008);
 }
-
 .pointer {
  position:absolute;
  top:-5px;
@@ -66,7 +58,6 @@ canvas {
  border-top:42px solid #fff;
  filter:drop-shadow(0 3px 3px #0008);
 }
-
 button {
  border:0;
  border-radius:12px;
@@ -77,19 +68,16 @@ button {
  background:var(--gold);
  color:#182033;
 }
-
 button:disabled {
  opacity:.55;
  cursor:wait;
 }
-
 .result {
  font-size:clamp(22px,4vw,32px);
  font-weight:800;
  min-height:44px;
  margin:18px 0 8px;
 }
-
 .status {
  color:var(--muted);
  font-size:13px;
@@ -125,8 +113,13 @@ Cargando configuración...
 </main>
 
 <script>
+const API = '/.netlify/functions/state';
+
 const canvas = document.getElementById('wheel');
 const ctx = canvas.getContext('2d');
+const button = document.getElementById('spin');
+const result = document.getElementById('result');
+const status = document.getElementById('status');
 
 const N = 16;
 const TAU = Math.PI * 2;
@@ -199,16 +192,12 @@ function getSelectedIndex(angle) {
  return Math.floor(normalized / step) % N;
 }
 
-// Cargar configuración del administrador
+// Cargar premios
 async function loadConfig() {
- const status = document.getElementById('status');
-
  try {
-  const res = await fetch('/.netlify/functions/state', {
-   cache:'no-store'
-  });
+  const res = await fetch(API, { cache:'no-store' });
 
-  if(!res.ok) throw new Error('Error de configuración');
+  if(!res.ok) throw new Error('No se pudo cargar');
 
   const data = await res.json();
 
@@ -221,27 +210,55 @@ async function loadConfig() {
   status.textContent = '16 números cargados correctamente.';
 
  } catch(error) {
-  status.textContent = 'Se muestran los 16 números predeterminados.';
+  status.textContent = 'No se pudo actualizar la configuración.';
   if(!busy) draw();
  }
 }
 
-// Girar ruleta
-function spin() {
- if(busy) return;
+// Consultar y consumir el siguiente resultado
+async function consumeNextSpin() {
+ const res = await fetch(API, {
+  method:'POST',
+  headers:{
+   'Content-Type':'application/json'
+  },
+  cache:'no-store',
+  body:JSON.stringify({
+   action:'consume'
+  })
+ });
 
- busy = true;
+ const data = await res.json();
 
- const button = document.getElementById('spin');
- const result = document.getElementById('result');
+ if(!res.ok) {
+  throw new Error(data.error || 'No se pudo consultar el resultado');
+ }
 
- button.disabled = true;
- result.textContent = 'Girando...';
+ if(Array.isArray(data.labels) && data.labels.length === N) {
+  labels = data.labels.map((x,i)=>String(x || i+1));
+ }
 
- // Seleccionar un espacio aleatorio
- const selectedIndex = Math.floor(Math.random()*N);
+ if(data.programmed === true) {
+  if(!Number.isInteger(data.consumedIndex) ||
+     data.consumedIndex < 0 ||
+     data.consumedIndex >= N) {
+   throw new Error('El número programado no es válido');
+  }
 
- // Colocar el centro del espacio elegido bajo la flecha
+  return {
+   index:data.consumedIndex,
+   programmed:true
+  };
+ }
+
+ return {
+  index:Math.floor(Math.random()*N),
+  programmed:false
+ };
+}
+
+// Animar ruleta
+function animateSpin(selectedIndex, programmed) {
  const desired = -(selectedIndex + 0.5)*step;
 
  const current = rotation;
@@ -250,7 +267,6 @@ function spin() {
 
  const delta = (desiredNormalized-currentNormalized+TAU)%TAU;
 
- // Vueltas completas antes de detenerse
  const extraTurns = 7;
  const finish = current + extraTurns*TAU + delta;
 
@@ -269,24 +285,50 @@ function spin() {
    return;
   }
 
-  // Fijar la posición final exacta
   rotation = finish;
   draw();
 
-  // Leer el número que está debajo de la flecha
   const finalIndex = getSelectedIndex(rotation);
 
   result.textContent = 'Resultado: '+labels[finalIndex];
 
+  status.textContent = programmed
+   ? 'Resultado programado utilizado. El siguiente giro será aleatorio.'
+   : 'Resultado aleatorio.';
+
   busy = false;
   button.disabled = false;
  }
-
  requestAnimationFrame(frame);
 }
 
+// Girar ruleta
+async function spin() {
+ if(busy) return;
+
+ busy = true;
+ button.disabled = true;
+ result.textContent = 'Preparando giro...';
+ status.textContent = 'Consultando siguiente resultado...';
+
+ try {
+  const selection = await consumeNextSpin();
+
+  result.textContent = 'Girando...';
+
+  animateSpin(selection.index, selection.programmed);
+
+ } catch(error) {
+  result.textContent = 'No se pudo realizar el giro.';
+  status.textContent = error.message;
+
+  busy = false;
+  button.disabled = false;
+ }
+}
+
 // Botón de giro
-document.getElementById('spin').addEventListener('click',spin);
+button.addEventListener('click',spin);
 
 // Inicialización
 draw();
