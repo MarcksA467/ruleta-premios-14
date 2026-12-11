@@ -316,7 +316,21 @@ function spin() {
   } else {
 
    rotation = desired;
-   draw();
+draw();
+
+// Calcular el número que realmente señala la flecha.
+const pointerAngle = 0;
+const actualAngle = (
+  (pointerAngle - rotation) % TAU + TAU
+) % TAU;
+
+const actualIndex = Math.floor(actualAngle / step) % N;
+
+result.textContent =
+  'Resultado: ' + labels[actualIndex];
+
+busy = false;
+button.disabled = false;
 
    // El resultado corresponde al espacio elegido.
    result.textContent =
