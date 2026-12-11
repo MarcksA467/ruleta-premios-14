@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleta de premios</title>
+<style>
+:root{--bg:#101827;--panel:#18243a;--gold:#f7c948;--text:#f8fafc;--muted:#aab7cc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#253956,#101827 60%);color:var(--text);font:16px system-ui,Arial,sans-serif;min-height:100vh}
+main{max-width:900px;margin:auto;padding:24px 16px 40px;text-align:center}
+h1{margin:8px 0;font-size:clamp(28px,5vw,42px)}.sub{color:var(--muted);margin:0 0 18px}
+.wheel-wrap{position:relative;width:min(86vw,520px);margin:20px auto}
+canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 24px #0008)}
+.pointer{position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:42px solid #fff;filter:drop-shadow(0 3px 3px #0008)}
+button{border:0;border-radius:12px;padding:14px 24px;font-weight:800;font-size:17px;cursor:pointer;background:var(--gold);color:#182033}
+button:disabled{opacity:.55;cursor:wait}.result{font-size:clamp(22px,4vw,32px);font-weight:800;min-height:44px;margin:18px 0 8px}
+.status{color:var(--muted);font-size:13px}.organizer{margin:24px auto 0;max-width:600px;padding:16px;border:1px solid #ffffff24;border-radius:16px;background:#18243acc;text-align:left}
+.organizer h2{font-size:16px;margin:0 0 8px}.organizer p{margin:5px 0;color:#dbe5f4}.tag{display:inline-block;background:#f7c94822;color:#ffdc77;border:1px solid #f7c94866;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700}
+</style></head>
+<body><main>
+<h1>Ruleta de premios</h1><p class="sub">14 espacios · Cada giro se realiza de forma independiente.</p>
+<div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Ruleta con catorce espacios"></canvas></div>
+<button id="spin">GIRAR</button>
+<div class="result" id="result" aria-live="polite">¡Mucha suerte!</div>
+<div class="status" id="status">Cargando configuración…</div>
+<section class="organizer" id="organizer" hidden>
+<h2>Información publicada por el organizador</h2><span class="tag">SELECCIÓN DEL ORGANIZADOR</span>
+<p id="chosen"></p><p class="status">Esta selección es informativa y no determina el resultado de los giros aleatorios.</p>
+</section>
+</main>
+<script>
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d'),N=14,TAU=Math.PI*2;
+let labels=Array.from({length:N},(_,i)=>String(i+1)),rotation=0,busy=false;
+const colors=['#e85d75','#f4a261','#e9c46a','#2a9d8f','#457b9d','#7b6dca','#c06c84'];
+function draw(){
+ const c=canvas.width/2,r=canvas.width/2-12,step=TAU/N;ctx.clearRect(0,0,900,900);
+ for(let i=0;i<N;i++){let a=rotation+i*step-Math.PI/2;
+  ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,a,a+step);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+  ctx.save();ctx.translate(c,c);ctx.rotate(a+step/2);ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.shadowColor='#0008';ctx.shadowBlur=3;ctx.fillText(labels[i].slice(0,18),r-34,12);ctx.restore();
+ }
+ ctx.beginPath();ctx.arc(c,c,54,0,TAU);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#1b2940';ctx.lineWidth=8;ctx.stroke();
+ ctx.fillStyle='#1b2940';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 25px system-ui';ctx.fillText('GIRA',c,c);
+}
+async function loadConfig(){
+ const status=document.getElementById('status');
+ try{
+  const res=await fetch('/.netlify/functions/state',{cache:'no-store'});
+  if(!res.ok)throw new Error('No se pudo consultar la configuración');
+  const data=await res.json();
+  if(Array.isArray(data.labels)&&data.labels.length===N)labels=data.labels.map((x,i)=>String(x||i+1));
+  draw();
+  if(Number.isInteger(data.announcedIndex)&&data.announcedIndex>=0&&data.announcedIndex<N){
+   document.getElementById('organizer').hidden=false;
+   document.getElementById('chosen').textContent=`Resultado anunciado: ${labels[data.announcedIndex]} (espacio ${data.announcedIndex+1}).`;
+  } else document.getElementById('organizer').hidden=true;
+  status.textContent='Configuración actualizada.';
+ }catch(e){status.textContent='No se pudo cargar la configuración del servidor. Se muestran los 14 números predeterminados.';draw();}
+}
+function spin(){
+ if(busy)return;busy=true;document.getElementById('spin').disabled=true;document.getElementById('result').textContent='Girando…';
+ const step=TAU/N,targetTurns=7+Math.random()*4,idx=Math.floor(Math.random()*N);
+ // The pointer is at the top; calculate an angle that lands the chosen segment there.
+ const desired=((TAU-(idx+.5)*step)%TAU);
+ const current=((rotation%TAU)+TAU)%TAU;
+ const delta=(desired-current+TAU)%TAU;
+ const start=rotation,finish=rotation+targetTurns*TAU+delta,duration=4800,t0=performance.now();
+ function frame(now){let t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,5);rotation=start+(finish-start)*ease;draw();
+  if(t<1)requestAnimationFrame(frame);else{rotation=((finish%TAU)+TAU)%TAU;draw();document.getElementById('result').textContent=`Resultado: ${labels[idx]}`;busy=false;document.getElementById('spin').disabled=false;}
+ }requestAnimationFrame(frame);
+}
+document.getElementById('spin').addEventListener('click',spin);
+loadConfig();setInterval(loadConfig,10000);draw();
+</script></body></html>

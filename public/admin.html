@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administración · Ruleta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f8fafc;font:16px system-ui,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 48px}h1{margin:4px 0 8px}.muted{color:#aab7cc}
+.panel{background:#18243a;border:1px solid #ffffff20;border-radius:16px;padding:18px;margin:16px 0}
+input,select{width:100%;padding:11px;border-radius:9px;border:1px solid #52627a;background:#0e1726;color:white;font:inherit}
+button{border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer;background:#f7c948;color:#182033}
+button.secondary{background:#33445e;color:white}.row{display:grid;grid-template-columns:55px 1fr;gap:10px;align-items:center;margin:9px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.notice{padding:12px;border-radius:10px;background:#f7c94818;color:#ffe08a;font-size:14px}
+#app[hidden],#login[hidden]{display:none}.status{min-height:24px;color:#aab7cc}
+</style></head><body><main>
+<h1>Panel administrativo</h1><p class="muted">Configura los 14 espacios y publica un anuncio visible en la ruleta pública.</p>
+<section class="panel" id="login">
+<h2>Acceso de administrador</h2><label for="password">Contraseña administrativa</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Introduce la contraseña">
+<div class="actions"><button id="loginBtn">Entrar</button></div><p class="status" id="loginStatus"></p>
+</section>
+<section id="app" hidden>
+<div class="notice">Los giros públicos son independientes y aleatorios. Si anuncias un espacio, se mostrará públicamente como selección del organizador y no alterará los giros.</div>
+<div class="panel"><h2>Configurar los 14 espacios</h2><div id="labels"></div>
+<h2>Anuncio del organizador</h2><label for="announced">Espacio anunciado (opcional)</label>
+<select id="announced"><option value="">Sin anuncio</option></select>
+<div class="actions"><button id="save">Guardar configuración</button><button class="secondary" id="logout">Cerrar sesión</button></div>
+<p class="status" id="status"></p></div>
+</section>
+</main>
+<script>
+const N=14;let password='';
+const $=id=>document.getElementById(id);
+function buildFields(labels){
+ $('labels').innerHTML='';$('announced').innerHTML='<option value="">Sin anuncio</option>';
+ for(let i=0;i<N;i++){
+  const row=document.createElement('div');row.className='row';
+  const num=document.createElement('strong');num.textContent=String(i+1);
+  const input=document.createElement('input');input.maxLength=40;input.value=labels[i]||String(i+1);input.id='label'+i;input.setAttribute('aria-label','Texto del espacio '+(i+1));
+  row.append(num,input);$('labels').append(row);
+  const opt=document.createElement('option');opt.value=String(i);opt.textContent=`${i+1} · ${input.value}`;$('announced').append(opt);
+  input.addEventListener('input',()=>opt.textContent=`${i+1} · ${input.value}`);
+ }
+}
+async function request(url,options={}){return fetch(url,{...options,headers:{'Content-Type':'application/json','x-admin-password':password,...(options.headers||{})}})}
+async function load(){
+ const r=await request('/.netlify/functions/state');if(!r.ok)throw new Error('No se pudo cargar la configuración.');
+ const data=await r.json();buildFields(Array.isArray(data.labels)?data.labels:Array.from({length:N},(_,i)=>String(i+1)));
+ $('announced').value=Number.isInteger(data.announcedIndex)?String(data.announcedIndex):'';
+}
+$('loginBtn').onclick=async()=>{password=$('password').value;if(!password){$('loginStatus').textContent='Escribe la contraseña.';return}
+ try{await load();$('login').hidden=true;$('app').hidden=false;$('loginStatus').textContent='';}catch(e){password='';$('loginStatus').textContent='No se pudo iniciar sesión. Verifica la contraseña y que el sitio esté desplegado.';}
+};
+$('save').onclick=async()=>{
+ const labels=Array.from({length:N},(_,i)=>$('label'+i).value.trim()||String(i+1));
+ const announcedIndex=$('announced').value===''?null:Number($('announced').value);
+ $('status').textContent='Guardando…';
+ try{const r=await request('/.netlify/functions/state',{method:'POST',body:JSON.stringify({labels,announcedIndex})});
+ if(!r.ok)throw new Error('El servidor rechazó los cambios.');$('status').textContent='Configuración guardada. La ruleta pública la actualizará en unos segundos.';
+ }catch(e){$('status').textContent='No se pudo guardar. Revisa la conexión y la contraseña.';}
+};
+$('logout').onclick=()=>{password='';$('password').value='';$('app').hidden=true;$('login').hidden=false;$('status').textContent='';};
+</script></body></html>
