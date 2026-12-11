@@ -1,4 +1,4 @@
-```html
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -101,7 +101,10 @@ button:disabled {
 <main>
 
 <h1>Ruleta de premios</h1>
-<p class="sub">16 espacios · Cada giro se realiza de forma independiente.</p>
+
+<p class="sub">
+16 espacios · Cada giro se realiza de forma independiente.
+</p>
 
 <div class="wheel-wrap">
  <div class="pointer"></div>
@@ -112,11 +115,11 @@ button:disabled {
 <button id="spin">GIRAR</button>
 
 <div class="result" id="result" aria-live="polite">
- ¡Mucha suerte!
+¡Mucha suerte!
 </div>
 
 <div class="status" id="status">
- Cargando configuración...
+Cargando configuración...
 </div>
 
 </main>
@@ -174,6 +177,7 @@ function draw() {
   ctx.restore();
  }
 
+ // Centro
  ctx.beginPath();
  ctx.arc(c,c,54,0,TAU);
  ctx.fillStyle = '#fff';
@@ -189,13 +193,13 @@ function draw() {
  ctx.fillText('GIRA',c,c);
 }
 
-// El índice señalado por la punta superior
+// Calcular el espacio que señala la punta superior
 function getSelectedIndex(angle) {
  const normalized = ((-angle % TAU) + TAU) % TAU;
  return Math.floor(normalized / step) % N;
 }
 
-// Cargar configuración
+// Cargar configuración del administrador
 async function loadConfig() {
  const status = document.getElementById('status');
 
@@ -204,7 +208,7 @@ async function loadConfig() {
    cache:'no-store'
   });
 
-  if(!res.ok) throw new Error();
+  if(!res.ok) throw new Error('Error de configuración');
 
   const data = await res.json();
 
@@ -213,6 +217,7 @@ async function loadConfig() {
   }
 
   if(!busy) draw();
+
   status.textContent = '16 números cargados correctamente.';
 
  } catch(error) {
@@ -222,67 +227,7 @@ async function loadConfig() {
 }
 
 // Girar ruleta
-
 function spin() {
-  if (busy) return;
-
-  busy = true;
-
-  const button = document.getElementById('spin');
-  const result = document.getElementById('result');
-
-  button.disabled = true;
-  result.textContent = 'Girando...';
-
-  // Elegir el número ganador
-  const selectedIndex = Math.floor(Math.random() * N);
-
-  // Centro exacto del segmento debajo de la flecha
-  const desired = -(selectedIndex + 0.5) * step;
-
-  const current = rotation;
-  const currentNormalized = ((current % TAU) + TAU) % TAU;
-  const desiredNormalized = ((desired % TAU) + TAU) % TAU;
-
-  const delta = (desiredNormalized - currentNormalized + TAU) % TAU;
-
-  // Vueltas completas antes de detenerse
-  const extraTurns = 7;
-  const finish = current + extraTurns * TAU + delta;
-
-  const duration = 5000;
-  const startTime = performance.now();
-
-  function frame(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
-    const ease = 1 - Math.pow(1 - progress, 5);
-
-    rotation = current + (finish - current) * ease;
-    draw();
-
-    if (progress < 1) {
-      requestAnimationFrame(frame);
-      return;
-    }
-
-    // Detener sin ningún giro adicional
-    rotation = finish;
-    draw();
-
-    // Mostrar exactamente el segmento elegido
-    const finalIndex = Math.floor(
-      (((-rotation % TAU) + TAU) % TAU) / step
-    ) % N;
-
-    result.textContent = 'Resultado: ' + labels[finalIndex];
-
-    busy = false;
-    button.disabled = false;
-  }
-
-  requestAnimationFrame(frame);
-}
-
  if(busy) return;
 
  busy = true;
@@ -293,20 +238,21 @@ function spin() {
  button.disabled = true;
  result.textContent = 'Girando...';
 
- // Elegir un espacio al azar
+ // Seleccionar un espacio aleatorio
  const selectedIndex = Math.floor(Math.random()*N);
 
- // Posición final: centro del espacio elegido bajo la flecha
- const desired = (
-  -(selectedIndex + 0.5)*step % TAU + TAU
- ) % TAU;
+ // Colocar el centro del espacio elegido bajo la flecha
+ const desired = -(selectedIndex + 0.5)*step;
 
- const current = ((rotation % TAU) + TAU) % TAU;
- const delta = (desired - current + TAU) % TAU;
+ const current = rotation;
+ const currentNormalized = ((current % TAU)+TAU)%TAU;
+ const desiredNormalized = ((desired % TAU)+TAU)%TAU;
 
- const start = rotation;
- const targetTurns = 7 + Math.random()*4;
- const finish = start + targetTurns*TAU + delta;
+ const delta = (desiredNormalized-currentNormalized+TAU)%TAU;
+
+ // Vueltas completas antes de detenerse
+ const extraTurns = 7;
+ const finish = current + extraTurns*TAU + delta;
 
  const duration = 5000;
  const startTime = performance.now();
@@ -315,7 +261,7 @@ function spin() {
   const progress = Math.min(1,(now-startTime)/duration);
   const ease = 1-Math.pow(1-progress,5);
 
-  rotation = start + (finish-start)*ease;
+  rotation = current+(finish-current)*ease;
   draw();
 
   if(progress < 1) {
@@ -323,14 +269,14 @@ function spin() {
    return;
   }
 
-  // Detener exactamente en el ángulo final
-  rotation = desired;
+  // Fijar la posición final exacta
+  rotation = finish;
   draw();
 
-  // Leer el número que está realmente bajo la flecha
+  // Leer el número que está debajo de la flecha
   const finalIndex = getSelectedIndex(rotation);
 
-  result.textContent = 'Resultado: ' + labels[finalIndex];
+  result.textContent = 'Resultado: '+labels[finalIndex];
 
   busy = false;
   button.disabled = false;
@@ -339,16 +285,18 @@ function spin() {
  requestAnimationFrame(frame);
 }
 
+// Botón de giro
 document.getElementById('spin').addEventListener('click',spin);
 
+// Inicialización
 draw();
 loadConfig();
 
+// Actualizar premios desde el administrador
 setInterval(()=>{
  if(!busy) loadConfig();
 },10000);
-</script>
 
+</script>
 </body>
 </html>
-```
