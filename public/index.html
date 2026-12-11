@@ -64,7 +64,10 @@ function spin(){
  const delta=(desired-current+TAU)%TAU;
  const start=rotation,finish=rotation+targetTurns*TAU+delta,duration=4800,t0=performance.now();
  function frame(now){let t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,5);rotation=start+(finish-start)*ease;draw();
-  if(t<1)requestAnimationFrame(frame);else{rotation=((finish%TAU)+TAU)%TAU;draw();document.getElementById('result').textContent=`Resultado: ${labels[idx]}`;busy=false;document.getElementById('spin').disabled=false;}
+  if(t<1)requestAnimationFrame(frame);else{rotation=((finish%TAU)+TAU)%TAU;draw();const actualAngle = ((-rotation % TAU) + TAU) % TAU;
+const actualIndex = Math.floor(actualAngle / step);
+document.getElementById('result').textContent =
+  `Resultado: ${labels[actualIndex]}`;busy=false;document.getElementById('spin').disabled=false;}
  }requestAnimationFrame(frame);
 }
 document.getElementById('spin').addEventListener('click',spin);
