@@ -100,9 +100,6 @@ function spin(){
 
       const actualIndex = Math.floor(actualAngle / step) % N;
 
-      document.getElementById('result').textContent =
-        `Resultado: ${labels[actualIndex]}`;
-
       busy = false;
       document.getElementById('spin').disabled = false;
     }
@@ -118,3 +115,15 @@ document.getElementById('result').textContent =
 document.getElementById('spin').addEventListener('click',spin);
 loadConfig();setInterval(loadConfig,10000);draw();
 </script></body></html>
+
+}
+
+document.getElementById('spin').addEventListener('click', spin);
+
+loadConfig();
+setInterval(loadConfig, 10000);
+draw();
+
+</script>
+</body>
+</html>
