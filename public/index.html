@@ -1,4 +1,4 @@
-
+```html
 <!doctype html>
 <html lang="es">
 <head>
@@ -104,7 +104,7 @@ button:disabled {
 <h1>Ruleta de premios</h1>
 
 <p class="sub">
-14 espacios · Cada giro se realiza de forma independiente.
+16 espacios · Cada giro se realiza de forma independiente.
 </p>
 
 <div class="wheel-wrap">
@@ -112,7 +112,7 @@ button:disabled {
  <canvas id="wheel"
  width="900"
  height="900"
- aria-label="Ruleta con catorce espacios">
+ aria-label="Ruleta con dieciséis espacios">
  </canvas>
 </div>
 
@@ -132,7 +132,7 @@ Cargando configuración...
 const canvas = document.getElementById('wheel');
 const ctx = canvas.getContext('2d');
 
-const N = 14;
+const N = 16;
 const TAU = Math.PI * 2;
 const step = TAU / N;
 
@@ -151,19 +151,18 @@ const colors = [
  '#2a9d8f',
  '#457b9d',
  '#7b6dca',
- '#c06c84'
+ '#c06c84',
+ '#3a86a8'
 ];
 
 // Dibujar ruleta
 function draw() {
-
  const c = canvas.width / 2;
  const r = c - 12;
 
  ctx.clearRect(0,0,canvas.width,canvas.height);
 
  for(let i=0;i<N;i++) {
-
   const a = rotation + i*step - Math.PI/2;
 
   ctx.beginPath();
@@ -179,14 +178,13 @@ function draw() {
   ctx.stroke();
 
   ctx.save();
-
   ctx.translate(c,c);
   ctx.rotate(a+step/2);
 
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 34px system-ui';
+  ctx.font = 'bold 30px system-ui';
   ctx.shadowColor = '#0008';
   ctx.shadowBlur = 3;
 
@@ -198,7 +196,6 @@ function draw() {
  // Centro
  ctx.beginPath();
  ctx.arc(c,c,54,0,TAU);
-
  ctx.fillStyle = '#fff';
  ctx.fill();
 
@@ -210,17 +207,14 @@ function draw() {
  ctx.textAlign = 'center';
  ctx.textBaseline = 'middle';
  ctx.font = 'bold 25px system-ui';
-
  ctx.fillText('GIRA',c,c);
 }
 
 // Cargar configuración
 async function loadConfig() {
-
  const status = document.getElementById('status');
 
  try {
-
   const res = await fetch(
    '/.netlify/functions/state',
    {cache:'no-store'}
@@ -232,31 +226,29 @@ async function loadConfig() {
 
   const data = await res.json();
 
-  if(
-   Array.isArray(data.labels) &&
-   data.labels.length === N
-  ) {
-   labels = data.labels.map(
-    (x,i)=>String(x || i+1)
-   );
+  if(Array.isArray(data.labels) && data.labels.length === N) {
+   labels = data.labels.map((x,i)=>String(x || i+1));
   }
 
   if(!busy) draw();
 
-  status.textContent = '14 números cargados correctamente.';
+  status.textContent = '16 números cargados correctamente.';
 
  } catch(error) {
-
-  status.textContent =
-   'Se muestran los 14 números predeterminados.';
+  status.textContent = 'Se muestran los 16 números predeterminados.';
 
   if(!busy) draw();
  }
 }
 
+// Calcular el espacio que señala la flecha superior
+function getSelectedIndex() {
+ const angle = ((-rotation % TAU) + TAU) % TAU;
+ return Math.floor(angle / step) % N;
+}
+
 // Girar ruleta
 function spin() {
-
  if(busy) return;
 
  busy = true;
@@ -267,74 +259,46 @@ function spin() {
  button.disabled = true;
  result.textContent = 'Girando...';
 
- // Selección aleatoria
+ // Elegir un espacio aleatorio
  const idx = Math.floor(Math.random()*N);
 
  // Vueltas completas
  const targetTurns = 7 + Math.random()*4;
 
- // Ángulo necesario para centrar el número
- // exactamente debajo de la flecha superior.
+ // Centrar el espacio elegido debajo de la flecha
  const desired = (
   (-(idx+0.5)*step)%TAU + TAU
  )%TAU;
 
- const current = (
-  (rotation%TAU)+TAU
- )%TAU;
+ const current = ((rotation%TAU)+TAU)%TAU;
 
- const delta = (
-  (desired-current+TAU)%TAU
- );
+ const delta = ((desired-current+TAU)%TAU);
 
  const start = rotation;
-
- const finish =
-  rotation + targetTurns*TAU + delta;
+ const finish = start + targetTurns*TAU + delta;
 
  const duration = 4800;
  const t0 = performance.now();
 
  function frame(now) {
-
-  const t = Math.min(
-   1,
-   (now-t0)/duration
-  );
-
+  const t = Math.min(1,(now-t0)/duration);
   const ease = 1-Math.pow(1-t,5);
 
-  rotation =
-   start+(finish-start)*ease;
+  rotation = start+(finish-start)*ease;
 
   draw();
 
   if(t<1) {
-
    requestAnimationFrame(frame);
-
   } else {
-
+   // Fijar el ángulo final exacto
    rotation = desired;
-draw();
+   draw();
 
-// Calcular el número que realmente señala la flecha.
-const pointerAngle = 0;
-const actualAngle = (
-  (pointerAngle - rotation) % TAU + TAU
-) % TAU;
+   // Mostrar el número que realmente señala la flecha
+   const actualIndex = getSelectedIndex();
 
-const actualIndex = Math.floor(actualAngle / step) % N;
-
-result.textContent =
-  'Resultado: ' + labels[actualIndex];
-
-busy = false;
-button.disabled = false;
-
-   // El resultado corresponde al espacio elegido.
-   result.textContent =
-    'Resultado: '+labels[idx];
+   result.textContent = 'Resultado: ' + labels[actualIndex];
 
    busy = false;
    button.disabled = false;
@@ -349,16 +313,14 @@ document.getElementById('spin')
  .addEventListener('click',spin);
 
 // Inicialización
+draw();
 loadConfig();
 
 setInterval(()=>{
  if(!busy) loadConfig();
 },10000);
 
-draw();
-
 </script>
 </body>
 </html>
-
-</html>
+```
