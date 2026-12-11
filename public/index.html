@@ -222,7 +222,67 @@ async function loadConfig() {
 }
 
 // Girar ruleta
+
 function spin() {
+  if (busy) return;
+
+  busy = true;
+
+  const button = document.getElementById('spin');
+  const result = document.getElementById('result');
+
+  button.disabled = true;
+  result.textContent = 'Girando...';
+
+  // Elegir el número ganador
+  const selectedIndex = Math.floor(Math.random() * N);
+
+  // Centro exacto del segmento debajo de la flecha
+  const desired = -(selectedIndex + 0.5) * step;
+
+  const current = rotation;
+  const currentNormalized = ((current % TAU) + TAU) % TAU;
+  const desiredNormalized = ((desired % TAU) + TAU) % TAU;
+
+  const delta = (desiredNormalized - currentNormalized + TAU) % TAU;
+
+  // Vueltas completas antes de detenerse
+  const extraTurns = 7;
+  const finish = current + extraTurns * TAU + delta;
+
+  const duration = 5000;
+  const startTime = performance.now();
+
+  function frame(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const ease = 1 - Math.pow(1 - progress, 5);
+
+    rotation = current + (finish - current) * ease;
+    draw();
+
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    // Detener sin ningún giro adicional
+    rotation = finish;
+    draw();
+
+    // Mostrar exactamente el segmento elegido
+    const finalIndex = Math.floor(
+      (((-rotation % TAU) + TAU) % TAU) / step
+    ) % N;
+
+    result.textContent = 'Resultado: ' + labels[finalIndex];
+
+    busy = false;
+    button.disabled = false;
+  }
+
+  requestAnimationFrame(frame);
+}
+
  if(busy) return;
 
  busy = true;
