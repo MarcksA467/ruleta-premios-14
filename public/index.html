@@ -292,9 +292,7 @@ function animateSpin(selectedIndex, programmed) {
 
   result.textContent = 'Resultado: '+labels[finalIndex];
 
-  status.textContent = programmed
-   ? 'Resultado programado utilizado. El siguiente giro será aleatorio.'
-   : 'Resultado aleatorio.';
+  status.textContent = '';
 
   busy = false;
   button.disabled = false;
