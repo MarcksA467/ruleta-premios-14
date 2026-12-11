@@ -1,212 +1,306 @@
-```html
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administrador - Ruleta</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;padding:20px;
- background:radial-gradient(circle at top,#253956,#101827 65%);
- color:#f8fafc;font:16px system-ui,Arial,sans-serif;
-}
-main{max-width:750px;margin:auto}
-h1{text-align:center}
-.subtitle{text-align:center;color:#aab7cc}
-.panel{
- background:#172438;border:1px solid #34445c;
- border-radius:16px;padding:20px;margin:18px 0;
-}
-h2{font-size:20px;margin-top:0}
-label{display:block;margin-bottom:7px;color:#aab7cc}
-input,select{
- width:100%;padding:12px;border-radius:9px;
- border:1px solid #52627a;background:#101827;
- color:white;font-size:16px;
-}
-.grid{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:12px;
-}
-button{
- width:100%;padding:14px;margin-top:12px;
- border:0;border-radius:10px;background:#f7c948;
- color:#182033;font-weight:800;font-size:16px;cursor:pointer;
-}
-button:disabled{opacity:.5}
-.secondary{background:#34445c;color:white}
-.status{text-align:center;color:#aab7cc;margin-top:14px}
-.notice{
- background:#3b3020;border:1px solid #92723c;
- padding:12px;border-radius:9px;color:#ffe4a3;
- font-size:14px;margin:12px 0;
-}
-a{color:#f7c948}
-@media(max-width:480px){.grid{grid-template-columns:1fr}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrador - Ruleta de Premios</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+    }
+    .container {
+      max-width: 650px;
+      margin: 25px auto;
+      padding: 25px;
+      background: #1d293b;
+      border-radius: 14px;
+    }
+    h1, h2 { text-align: center; }
+    p { color: #cbd5e1; line-height: 1.5; }
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      font-weight: bold;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      font-size: 16px;
+    }
+    input, select {
+      background: #0f172a;
+      color: white;
+    }
+    button {
+      margin-top: 15px;
+      border: 0;
+      background: #16a34a;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #15803d; }
+    .secondary { background: #2563eb; }
+    .secondary:hover { background: #1d4ed8; }
+    .random { background: #64748b; }
+    .random:hover { background: #475569; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .status {
+      margin-top: 18px;
+      padding: 12px;
+      background: #0f172a;
+      border-radius: 8px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .note {
+      font-size: 14px;
+      background: #334155;
+      padding: 12px;
+      border-radius: 8px;
+    }
+  </style>
 </head>
 <body>
-<main>
-<h1>Panel de administrador</h1>
-<p class="subtitle">Configuración de la ruleta · 16 espacios</p>
+  <main class="container">
+    <h1>🎡 Administrador de Ruleta</h1>
+    <p>Configura los premios y programa el resultado del siguiente giro.</p>
 
-<section class="panel">
-<h2>Acceso</h2>
-<label for="password">Contraseña de administrador</label>
-<input id="password" type="password" placeholder="Ingresa tu contraseña">
-<button id="load">CARGAR CONFIGURACIÓN</button>
-</section>
+    <label for="password">Contraseña de administrador</label>
+    <input id="password" type="password" placeholder="Ingresa tu contraseña">
 
-<section class="panel">
-<h2>Editar los 16 premios</h2>
-<div class="grid" id="fields"></div>
-</section>
+    <h2>Premios de la ruleta</h2>
+    <div id="labels" class="grid"></div>
 
-<section class="panel">
-<h2>Configuración del resultado</h2>
-<label for="announcedIndex">Resultado del próximo giro</label>
-<select id="announcedIndex">
- <option value="">Resultado aleatorio</option>
- <option value="0">Número 1</option>
- <option value="1">Número 2</option>
- <option value="2">Número 3</option>
- <option value="3">Número 4</option>
- <option value="4">Número 5</option>
- <option value="5">Número 6</option>
- <option value="6">Número 7</option>
- <option value="7">Número 8</option>
- <option value="8">Número 9</option>
- <option value="9">Número 10</option>
- <option value="10">Número 11</option>
- <option value="11">Número 12</option>
- <option value="12">Número 13</option>
- <option value="13">Número 14</option>
- <option value="14">Número 15</option>
- <option value="15">Número 16</option>
-</select>
+    <button class="secondary" onclick="saveLabels()">
+      Guardar premios
+    </button>
 
-<div class="notice">
-El resultado programado debe anunciarse a los participantes.
-Si eliges un número específico, el giro no será aleatorio.
-</div>
+    <hr style="margin:25px 0;border-color:#475569">
 
-<button id="save">GUARDAR CONFIGURACIÓN</button>
-<button class="secondary" id="reload">RECARGAR CONFIGURACIÓN</button>
-<div class="status" id="status">Ingresa tu contraseña para comenzar.</div>
-</section>
+    <h2>Programar siguiente giro</h2>
 
-<p style="text-align:center">
-<a href="/" target="_blank">Abrir ruleta pública</a>
-</p>
-</main>
+    <label for="nextNumber">Selecciona el número que saldrá</label>
+    <select id="nextNumber">
+      <option value="">Resultado aleatorio</option>
+      <option value="0">Número 1</option>
+      <option value="1">Número 2</option>
+      <option value="2">Número 3</option>
+      <option value="3">Número 4</option>
+      <option value="4">Número 5</option>
+      <option value="5">Número 6</option>
+      <option value="6">Número 7</option>
+      <option value="7">Número 8</option>
+      <option value="8">Número 9</option>
+      <option value="9">Número 10</option>
+      <option value="10">Número 11</option>
+      <option value="11">Número 12</option>
+      <option value="12">Número 13</option>
+      <option value="13">Número 14</option>
+      <option value="14">Número 15</option>
+      <option value="15">Número 16</option>
+    </select>
 
-<script>
-const N=16;
-const fields=document.getElementById('fields');
-const status=document.getElementById('status');
-const password=document.getElementById('password');
-const selector=document.getElementById('announcedIndex');
+    <button onclick="programNextSpin()">
+      Programar siguiente giro
+    </button>
 
-let labels=Array.from({length:N},(_,i)=>String(i+1));
+    <button class="random" onclick="setRandom()">
+      Dejar siguiente giro aleatorio
+    </button>
 
-function createFields(){
- fields.innerHTML='';
- for(let i=0;i<N;i++){
-  const div=document.createElement('div');
-  const label=document.createElement('label');
-  label.textContent='Premio '+(i+1);
-  label.htmlFor='label'+i;
+    <div class="status" id="status">
+      Consultando configuración...
+    </div>
 
-  const input=document.createElement('input');
-  input.id='label'+i;
-  input.maxLength=40;
-  input.value=labels[i];
+    <p class="note">
+      Importante: el número programado se utilizará una sola vez.
+      Después de ese giro, los siguientes resultados serán aleatorios,
+      salvo que programes otro número.
+    </p>
+  </main>
 
-  div.append(label,input);
-  fields.appendChild(div);
- }
-}
+  <script>
+    const API = "/.netlify/functions/state";
+    const N = 16;
 
-function getLabels(){
- return Array.from({length:N},(_,i)=>{
-  const value=document.getElementById('label'+i).value.trim();
-  return value||String(i+1);
- });
-}
+    const labelsContainer = document.getElementById("labels");
+    const statusBox = document.getElementById("status");
+    const nextNumber = document.getElementById("nextNumber");
+    const passwordInput = document.getElementById("password");
 
-async function loadConfig(){
- if(!password.value){
-  status.textContent='Ingresa tu contraseña.';
-  return;
- }
+    let labels = Array.from(
+      { length: N },
+      (_, i) => `Premio ${i + 1}`
+    );
 
- status.textContent='Cargando...';
+    function createInputs() {
+      labelsContainer.innerHTML = "";
 
- try{
-  const response=await fetch('/.netlify/functions/state',{cache:'no-store'});
-  if(!response.ok) throw new Error('No se pudo cargar.');
+      labels.forEach((value, index) => {
+        const wrapper = document.createElement("div");
+        const label = document.createElement("label");
+        const input = document.createElement("input");
 
-  const data=await response.json();
+        label.textContent = `Número ${index + 1}`;
+        input.type = "text";
+        input.value = value;
+        input.dataset.index = index;
 
-  if(!Array.isArray(data.labels)||data.labels.length!==N){
-   throw new Error('El servidor todavía no está configurado para 16 números.');
-  }
+        wrapper.appendChild(label);
+        wrapper.appendChild(input);
+        labelsContainer.appendChild(wrapper);
+      });
+    }
 
-  labels=data.labels.map((x,i)=>String(x||i+1));
-  selector.value=data.announcedIndex==null?'':String(data.announcedIndex);
+    function getLabels() {
+      return Array.from(
+        labelsContainer.querySelectorAll("input")
+      ).map(input => input.value.trim());
+    }
 
-  createFields();
-  status.textContent='Configuración cargada correctamente.';
- }catch(error){
-  status.textContent=error.message;
- }
-}
+    async function requestState(method = "GET", body = null) {
+      const headers = {};
 
-async function saveConfig(){
- const pass=password.value;
- if(!pass){
-  status.textContent='Ingresa la contraseña.';
-  return;
- }
+      if (method === "POST") {
+        headers["Content-Type"] = "application/json";
+        headers["x-admin-password"] = passwordInput.value;
+      }
 
- const button=document.getElementById('save');
- button.disabled=true;
- status.textContent='Guardando...';
+      const response = await fetch(API, {
+        method,
+        headers,
+        ...(body ? { body: JSON.stringify(body) } : {})
+      });
 
- const announcedIndex=selector.value===''?null:Number(selector.value);
+      const data = await response.json().catch(() => ({}));
 
- try{
-  const response=await fetch('/.netlify/functions/state',{
-   method:'POST',
-   headers:{
-    'Content-Type':'application/json',
-    'x-admin-password':pass
-   },
-   body:JSON.stringify({
-    labels:getLabels(),
-    announcedIndex:announcedIndex
-   })
-  });
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Error del servidor");
+      }
 
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(data.error||'Error al guardar.');
+      return data;
+    }
 
-  status.textContent='Configuración guardada correctamente.';
- }catch(error){
-  status.textContent=error.message;
- }finally{
-  button.disabled=false;
- }
-}
+    async function loadConfig() {
+      try {
+        const data = await requestState();
 
-document.getElementById('load').addEventListener('click',loadConfig);
-document.getElementById('reload').addEventListener('click',loadConfig);
-document.getElementById('save').addEventListener('click',saveConfig);
+        if (Array.isArray(data.labels) && data.labels.length === N) {
+          labels = data.labels;
+        }
 
-createFields();
-</script>
+        createInputs();
+
+        if (
+          data.announcedIndex === null ||
+          data.announcedIndex === undefined ||
+          data.announcedIndex === ""
+        ) {
+          nextNumber.value = "";
+          statusBox.textContent = "Siguiente giro: aleatorio";
+        } else {
+          const index = Number(data.announcedIndex);
+
+          if (Number.isInteger(index) && index >= 0 && index < N) {
+            nextNumber.value = String(index);
+            statusBox.textContent =
+              `Siguiente giro programado: número ${index + 1}`;
+          }
+        }
+      } catch (error) {
+        createInputs();
+        statusBox.textContent =
+          "No se pudo cargar la configuración: " + error.message;
+      }
+    }
+
+    async function saveLabels() {
+      try {
+        const currentLabels = getLabels();
+
+        if (currentLabels.length !== N || currentLabels.some(x => !x)) {
+          alert("Completa los 16 premios antes de guardar.");
+          return;
+        }
+
+        await requestState("POST", {
+          labels: currentLabels,
+          announcedIndex: nextNumber.value === ""
+            ? null
+            : Number(nextNumber.value)
+        });
+
+        labels = currentLabels;
+        statusBox.textContent = "Premios guardados correctamente.";
+      } catch (error) {
+        statusBox.textContent = "Error al guardar: " + error.message;
+      }
+    }
+
+    async function programNextSpin() {
+      if (nextNumber.value === "") {
+        alert("Selecciona un número del 1 al 16.");
+        return;
+      }
+
+      try {
+        const currentLabels = getLabels();
+
+        if (currentLabels.some(x => !x)) {
+          alert("Completa los 16 premios antes de programar.");
+          return;
+        }
+
+        const index = Number(nextNumber.value);
+
+        await requestState("POST", {
+          labels: currentLabels,
+          announcedIndex: index
+        });
+
+        labels = currentLabels;
+        statusBox.textContent =
+          `¡Listo! El número ${index + 1} está programado para el siguiente giro.`;
+      } catch (error) {
+        statusBox.textContent = "Error al programar: " + error.message;
+      }
+    }
+
+    async function setRandom() {
+      try {
+        const currentLabels = getLabels();
+
+        await requestState("POST", {
+          labels: currentLabels,
+          announcedIndex: null
+        });
+
+        nextNumber.value = "";
+        statusBox.textContent =
+          "El siguiente giro será aleatorio.";
+      } catch (error) {
+        statusBox.textContent = "Error: " + error.message;
+      }
+    }
+
+    createInputs();
+    loadConfig();
+  </script>
 </body>
+</html>
+
 </html>
 ```
