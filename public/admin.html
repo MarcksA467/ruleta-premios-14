@@ -1,62 +1,317 @@
+```html
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administración · Ruleta</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrador - Ruleta de premios</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#f8fafc;font:16px system-ui,Arial,sans-serif}
-main{max-width:760px;margin:auto;padding:24px 16px 48px}h1{margin:4px 0 8px}.muted{color:#aab7cc}
-.panel{background:#18243a;border:1px solid #ffffff20;border-radius:16px;padding:18px;margin:16px 0}
-input,select{width:100%;padding:11px;border-radius:9px;border:1px solid #52627a;background:#0e1726;color:white;font:inherit}
-button{border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer;background:#f7c948;color:#182033}
-button.secondary{background:#33445e;color:white}.row{display:grid;grid-template-columns:55px 1fr;gap:10px;align-items:center;margin:9px 0}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.notice{padding:12px;border-radius:10px;background:#f7c94818;color:#ffe08a;font-size:14px}
-#app[hidden],#login[hidden]{display:none}.status{min-height:24px;color:#aab7cc}
-</style></head><body><main>
-<h1>Panel administrativo</h1><p class="muted">Configura los 14 espacios y publica un anuncio visible en la ruleta pública.</p>
-<section class="panel" id="login">
-<h2>Acceso de administrador</h2><label for="password">Contraseña administrativa</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Introduce la contraseña">
-<div class="actions"><button id="loginBtn">Entrar</button></div><p class="status" id="loginStatus"></p>
-</section>
-<section id="app" hidden>
-<div class="notice">Los giros públicos son independientes y aleatorios. Si anuncias un espacio, se mostrará públicamente como selección del organizador y no alterará los giros.</div>
-<div class="panel"><h2>Configurar los 14 espacios</h2><div id="labels"></div>
-<h2>Anuncio del organizador</h2><label for="announced">Espacio anunciado (opcional)</label>
-<select id="announced"><option value="">Sin anuncio</option></select>
-<div class="actions"><button id="save">Guardar configuración</button><button class="secondary" id="logout">Cerrar sesión</button></div>
-<p class="status" id="status"></p></div>
-</section>
-</main>
-<script>
-const N=14;let password='';
-const $=id=>document.getElementById(id);
-function buildFields(labels){
- $('labels').innerHTML='';$('announced').innerHTML='<option value="">Sin anuncio</option>';
- for(let i=0;i<N;i++){
-  const row=document.createElement('div');row.className='row';
-  const num=document.createElement('strong');num.textContent=String(i+1);
-  const input=document.createElement('input');input.maxLength=40;input.value=labels[i]||String(i+1);input.id='label'+i;input.setAttribute('aria-label','Texto del espacio '+(i+1));
-  row.append(num,input);$('labels').append(row);
-  const opt=document.createElement('option');opt.value=String(i);opt.textContent=`${i+1} · ${input.value}`;$('announced').append(opt);
-  input.addEventListener('input',()=>opt.textContent=`${i+1} · ${input.value}`);
+:root {
+ --bg:#101827;
+ --gold:#f7c948;
+ --text:#f8fafc;
+ --muted:#aab7cc;
+}
+
+* { box-sizing:border-box; }
+
+body {
+ margin:0;
+ padding:20px;
+ background:radial-gradient(circle at top,#253956,#101827 65%);
+ color:var(--text);
+ font:16px system-ui,Arial,sans-serif;
+ min-height:100vh;
+}
+
+main {
+ max-width:750px;
+ margin:auto;
+}
+
+h1 {
+ text-align:center;
+ margin:10px 0;
+}
+
+.subtitle {
+ text-align:center;
+ color:var(--muted);
+ margin-bottom:25px;
+}
+
+.panel {
+ background:#172438;
+ border:1px solid #34445c;
+ border-radius:16px;
+ padding:20px;
+ margin-bottom:18px;
+}
+
+h2 {
+ margin-top:0;
+ font-size:20px;
+}
+
+input {
+ width:100%;
+ padding:12px;
+ border:1px solid #52627a;
+ border-radius:9px;
+ background:#101827;
+ color:white;
+ font-size:16px;
+}
+
+.grid {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+
+.field label {
+ display:block;
+ margin-bottom:6px;
+ color:var(--muted);
+ font-size:14px;
+}
+
+button {
+ border:0;
+ border-radius:10px;
+ padding:13px 18px;
+ font-size:15px;
+ font-weight:800;
+ cursor:pointer;
+ background:var(--gold);
+ color:#182033;
+ width:100%;
+ margin-top:12px;
+}
+
+button:disabled {
+ opacity:.55;
+ cursor:wait;
+}
+
+.secondary {
+ background:#34445c;
+ color:white;
+}
+
+.status {
+ text-align:center;
+ margin-top:15px;
+ color:var(--muted);
+ min-height:24px;
+}
+
+.links {
+ text-align:center;
+ margin-top:20px;
+}
+
+a {
+ color:var(--gold);
+}
+
+@media(max-width:480px) {
+ .grid {
+  grid-template-columns:1fr;
  }
 }
-async function request(url,options={}){return fetch(url,{...options,headers:{'Content-Type':'application/json','x-admin-password':password,...(options.headers||{})}})}
-async function load(){
- const r=await request('/.netlify/functions/state');if(!r.ok)throw new Error('No se pudo cargar la configuración.');
- const data=await r.json();buildFields(Array.isArray(data.labels)?data.labels:Array.from({length:N},(_,i)=>String(i+1)));
- $('announced').value=Number.isInteger(data.announcedIndex)?String(data.announcedIndex):'';
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>Panel de administrador</h1>
+<p class="subtitle">Configuración de la ruleta · 16 espacios</p>
+
+<section class="panel">
+ <h2>Acceso de administrador</h2>
+
+ <label for="password">Contraseña de administrador</label>
+ <input
+  id="password"
+  type="password"
+  placeholder="Ingresa tu contraseña"
+  autocomplete="current-password"
+ >
+
+ <button id="load">CARGAR CONFIGURACIÓN</button>
+</section>
+
+<section class="panel">
+ <h2>Editar los 16 números</h2>
+
+ <div class="grid" id="fields"></div>
+
+ <button id="save">GUARDAR CAMBIOS</button>
+ <button class="secondary" id="reload">RECARGAR CONFIGURACIÓN</button>
+
+ <div class="status" id="status" aria-live="polite">
+ Ingresa tu contraseña para comenzar.
+ </div>
+</section>
+
+<div class="links">
+ <a href="/" target="_blank">Abrir ruleta pública</a>
+</div>
+
+</main>
+
+<script>
+const N = 16;
+
+const fields = document.getElementById('fields');
+const status = document.getElementById('status');
+const password = document.getElementById('password');
+const loadButton = document.getElementById('load');
+const saveButton = document.getElementById('save');
+const reloadButton = document.getElementById('reload');
+
+let labels = Array.from(
+ {length:N},
+ (_,i)=>String(i+1)
+);
+
+// Crear los 16 campos
+function createFields() {
+ fields.innerHTML = '';
+
+ for(let i=0;i<N;i++) {
+  const div = document.createElement('div');
+  div.className = 'field';
+
+  const label = document.createElement('label');
+  label.textContent = 'Número ' + (i+1);
+  label.htmlFor = 'label' + i;
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = 'label' + i;
+  input.maxLength = 40;
+  input.value = labels[i];
+
+  div.appendChild(label);
+  div.appendChild(input);
+  fields.appendChild(div);
+ }
 }
-$('loginBtn').onclick=async()=>{password=$('password').value;if(!password){$('loginStatus').textContent='Escribe la contraseña.';return}
- try{await load();$('login').hidden=true;$('app').hidden=false;$('loginStatus').textContent='';}catch(e){password='';$('loginStatus').textContent='No se pudo iniciar sesión. Verifica la contraseña y que el sitio esté desplegado.';}
-};
-$('save').onclick=async()=>{
- const labels=Array.from({length:N},(_,i)=>$('label'+i).value.trim()||String(i+1));
- const announcedIndex=$('announced').value===''?null:Number($('announced').value);
- $('status').textContent='Guardando…';
- try{const r=await request('/.netlify/functions/state',{method:'POST',body:JSON.stringify({labels,announcedIndex})});
- if(!r.ok)throw new Error('El servidor rechazó los cambios.');$('status').textContent='Configuración guardada. La ruleta pública la actualizará en unos segundos.';
- }catch(e){$('status').textContent='No se pudo guardar. Revisa la conexión y la contraseña.';}
-};
-$('logout').onclick=()=>{password='';$('password').value='';$('app').hidden=true;$('login').hidden=false;$('status').textContent='';};
+
+// Obtener etiquetas de los campos
+function getLabels() {
+ return Array.from(
+  {length:N},
+  (_,i)=> {
+   const value = document.getElementById('label'+i).value.trim();
+   return value || String(i+1);
+  }
+ );
+}
+
+// Cargar configuración guardada
+async function loadConfig() {
+ const pass = password.value;
+
+ if(!pass) {
+  status.textContent = 'Ingresa la contraseña.';
+  return;
+ }
+
+ loadButton.disabled = true;
+ reloadButton.disabled = true;
+ status.textContent = 'Cargando configuración...';
+
+ try {
+  const response = await fetch(
+   '/.netlify/functions/state',
+   {cache:'no-store'}
+  );
+
+  if(!response.ok) {
+   throw new Error('No se pudo cargar la configuración.');
+  }
+
+  const data = await response.json();
+
+  if(!Array.isArray(data.labels) || data.labels.length !== N) {
+   throw new Error('La configuración todavía no está preparada para 16 números.');
+  }
+
+  labels = data.labels.map((x,i)=>String(x || i+1));
+
+  createFields();
+
+  status.textContent = 'Configuración de 16 números cargada.';
+
+ } catch(error) {
+  status.textContent = error.message;
+ } finally {
+  loadButton.disabled = false;
+  reloadButton.disabled = false;
+ }
+}
+
+// Guardar configuración
+async function saveConfig() {
+ const pass = password.value;
+
+ if(!pass) {
+  status.textContent = 'Ingresa la contraseña.';
+  return;
+ }
+
+ const newLabels = getLabels();
+
+ saveButton.disabled = true;
+ status.textContent = 'Guardando cambios...';
+
+ try {
+  const response = await fetch(
+   '/.netlify/functions/state',
+   {
+    method:'POST',
+    headers:{
+     'Content-Type':'application/json',
+     'x-admin-password':pass
+    },
+    body:JSON.stringify({
+     labels:newLabels
+    })
+   }
+  );
+
+  const data = await response.json().catch(()=>({}));
+
+  if(!response.ok) {
+   throw new Error(
+    data.error || 'No se pudieron guardar los cambios.'
+   );
+  }
+
+  labels = newLabels;
+
+  status.textContent = '¡Los 16 números se guardaron correctamente!';
+
+ } catch(error) {
+  status.textContent = error.message;
+ } finally {
+  saveButton.disabled = false;
+ }
+}
+
+loadButton.addEventListener('click',loadConfig);
+reloadButton.addEventListener('click',loadConfig);
+saveButton.addEventListener('click',saveConfig);
+
+createFields();
+</script>
+
+</body>
+</html>
+```lse;$('status').textContent='';};
 </script></body></html>
