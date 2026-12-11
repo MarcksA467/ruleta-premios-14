@@ -55,17 +55,62 @@ async function loadConfig(){
   status.textContent='Configuración actualizada.';
  }catch(e){status.textContent='No se pudo cargar la configuración del servidor. Se muestran los 14 números predeterminados.';draw();}
 }
+
 function spin(){
- if(busy)return;busy=true;document.getElementById('spin').disabled=true;document.getElementById('result').textContent='Girando…';
- const step=TAU/N,targetTurns=7+Math.random()*4,idx=Math.floor(Math.random()*N);
- // The pointer is at the top; calculate an angle that lands the chosen segment there.
- const desired=((TAU-(idx+.5)*step)%TAU);
- const current=((rotation%TAU)+TAU)%TAU;
- const delta=(desired-current+TAU)%TAU;
- const start=rotation,finish=rotation+targetTurns*TAU+delta,duration=4800,t0=performance.now();
- function frame(now){let t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,5);rotation=start+(finish-start)*ease;draw();
-  if(t<1)requestAnimationFrame(frame);else{rotation=((finish%TAU)+TAU)%TAU;draw();const actualAngle = ((-rotation % TAU) + TAU) % TAU;
-const actualIndex = Math.floor(actualAngle / step);
+  if(busy) return;
+
+  busy = true;
+  document.getElementById('spin').disabled = true;
+  document.getElementById('result').textContent = 'Girando...';
+
+  const step = TAU / N;
+  const targetTurns = 7 + Math.random() * 4;
+  const idx = Math.floor(Math.random() * N);
+
+  // La flecha está ubicada en la parte superior.
+  const pointerAngle = TAU * 3 / 4;
+
+  // Centrar el espacio elegido exactamente bajo la flecha.
+  const desired =
+    ((pointerAngle - (idx + 0.5) * step) % TAU + TAU) % TAU;
+
+  const current = ((rotation % TAU) + TAU) % TAU;
+  const delta = ((desired - current + TAU) % TAU);
+
+  const start = rotation;
+  const finish = rotation + targetTurns * TAU + delta;
+  const duration = 4800;
+  const t0 = performance.now();
+
+  function frame(now){
+    const t = Math.min(1, (now - t0) / duration);
+    const ease = 1 - Math.pow(1 - t, 5);
+
+    rotation = start + (finish - start) * ease;
+    draw();
+
+    if(t < 1){
+      requestAnimationFrame(frame);
+    } else {
+      rotation = ((finish % TAU) + TAU) % TAU;
+      draw();
+
+      const actualAngle =
+        ((pointerAngle - rotation) % TAU + TAU) % TAU;
+
+      const actualIndex = Math.floor(actualAngle / step) % N;
+
+      document.getElementById('result').textContent =
+        `Resultado: ${labels[actualIndex]}`;
+
+      busy = false;
+      document.getElementById('spin').disabled = false;
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
 document.getElementById('result').textContent =
   `Resultado: ${labels[actualIndex]}`;busy=false;document.getElementById('spin').disabled=false;}
  }requestAnimationFrame(frame);
